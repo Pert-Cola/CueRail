@@ -1,0 +1,25 @@
+name: Test
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check generated Roblox files
+        run: python3 tools/build.py --check
+      - name: Run Luau tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/luau.zip"
+          curl -fsSL --retry 3 'https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip' -o "$archive"
+          echo "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9  $archive" | sha256sum --check
+          unzip -q "$archive" -d "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/luau-compile" --binary examples/Preview.client.luau >/dev/null
+          "$RUNNER_TEMP/tools/luau" tests/run.luau

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="title description">
+  <title id="title">CueRail demo timeline</title>
+  <desc id="description">Charge from 0 to 1.2 seconds. Pulse at 1.2 and 2.0 seconds. Glow from 1.2 to 1.8 seconds and again from 2.0 to 3.2 seconds.</desc>
+  <rect width="1000" height="340" rx="22" fill="#131927"/>
+  <g font-family="DejaVu Sans, sans-serif">
+    <g transform="translate(40 34)" fill="#69e4c9">
+      <path d="M0 0h9v32H0zM15 7h9v18h-9zM30 0h9v32h-9z"/>
+    </g>
+    <text x="96" y="62" font-size="35" font-weight="700" fill="#edf1fc">CueRail</text>
+    <text x="948" y="57" text-anchor="end" font-size="18" letter-spacing="2" fill="#a0aec5">ROBLOX  /  LUAU</text>
+    <path d="M40 89H960" stroke="#35435c"/>
+    <g stroke="#3a4760" stroke-dasharray="4 5">
+      <path d="M180 110V275 M468 110V275 M612 110V275 M660 110V275 M948 110V275"/>
+    </g>
+    <g font-size="21" fill="#edf1fc">
+      <text x="40" y="146">Charge</text>
+      <text x="40" y="204">Pulse</text>
+      <text x="40" y="262">Glow</text>
+    </g>
+    <g fill="#273146">
+      <rect x="180" y="121" width="768" height="34" rx="8"/>
+      <rect x="180" y="179" width="768" height="34" rx="8"/>
+      <rect x="180" y="237" width="768" height="34" rx="8"/>
+    </g>
+    <rect x="180" y="121" width="288" height="34" rx="8" fill="#69e4c9"/>
+    <path d="M468 179l17 17-17 17-17-17z M660 179l17 17-17 17-17-17z" fill="#ffac67"/>
+    <g fill="#a7a2ff">
+      <rect x="468" y="237" width="144" height="34" rx="8"/>
+      <rect x="660" y="237" width="288" height="34" rx="8"/>
+    </g>
+    <g font-size="18" text-anchor="middle" fill="#b9c9de">
+      <text x="180" y="305">0</text>
+      <text x="468" y="305">1.2</text>
+      <text x="612" y="305">1.8</text>
+      <text x="660" y="305">2.0</text>
+      <text x="948" y="305">3.2 s</text>
+    </g>
+  </g>
+</svg>
