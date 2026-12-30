@@ -22,4 +22,7 @@ jobs:
           echo "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9  $archive" | sha256sum --check
           unzip -q "$archive" -d "$RUNNER_TEMP/tools"
           "$RUNNER_TEMP/tools/luau-compile" --binary examples/Preview.client.luau >/dev/null
+          "$RUNNER_TEMP/tools/luau-analyze" src/CueRail.luau tests/types.luau
+          "$RUNNER_TEMP/tools/luau" tests/types.luau
           "$RUNNER_TEMP/tools/luau" tests/run.luau
+          node tests/playground.cjs "$RUNNER_TEMP/tools/luau"

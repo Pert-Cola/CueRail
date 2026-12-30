@@ -1,0 +1,33 @@
+name: Share a use case
+description: Tell us what you tried in Studio and which part needs work.
+title: "[Use case] "
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Keep projects anonymous if you prefer. Never share private code, assets, credentials, or player data.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to time?
+      placeholder: I tried to align a trail and a burst with a sprint animation.
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: How far did you get?
+      options:
+        - Tried the playground
+        - Ran the Studio demo
+        - Tried CueRail in a prototype
+        - Used CueRail in a released project
+        - Still evaluating
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What worked or got in your way?
+      description: A specific example or an optional public integration link helps us choose what to improve.
+    validations:
+      required: true

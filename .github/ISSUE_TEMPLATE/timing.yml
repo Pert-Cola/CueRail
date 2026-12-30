@@ -1,0 +1,33 @@
+name: Report a timing or installation problem
+description: Help reproduce a bug with a small example or an exact install step.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: This report is public. Use a blank place or made-up cues. Leave out private code, assets, player data, and credentials.
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where did this happen?
+      options:
+        - Roblox Studio client
+        - Roblox Studio server
+        - Luau CLI
+        - Browser playground
+        - Installation or documentation
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Smallest reproduction
+      description: Include the version or commit and either the failing step or a short cue list with the exact clock calls.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the callback order or relevant error text when possible.
+    validations:
+      required: true

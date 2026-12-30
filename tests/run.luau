@@ -66,6 +66,10 @@ test("bad input is rejected before playback", function()
         {{at = 0, name = "x", duration = 1e-9}}, {{at = 0, name = "x", duration = false}},
         {{at = 0, name = "x", duration = math.huge}}, {{at = 1e308, name = "x", duration = 1e308}},
     }
+    local sparse = setmetatable({[1] = {at = 0, name = "x"}, [3] = {at = 1, name = "gap"}}, {
+        __iter = function(self) return next, {self[1]} end,
+    })
+    table.insert(invalid, sparse)
     for _, input in ipairs(invalid) do
         fails(function() CueRail.compile(input) end)
     end
@@ -153,6 +157,51 @@ test("seek rebuilds current windows without firing points", function()
     p:seek(10)
     same(log(), "glow -glow glow hit -glow")
     same(p:isDone(), true)
+end)
+
+test("sync follows a paused and fast-forwarded animation clock", function()
+    local p, log, offsets = logged({
+        {at = 0, name = "start"}, {at = 0.1, duration = 0.2, name = "stale"},
+        {at = 0.2, name = "hit"}, {at = 0.4, duration = 0.5, name = "glow"},
+        {at = 1, name = "tail"},
+    })
+    p:sync(0)
+    p:sync(0.5)
+    p:sync(0.5)
+    same(log(), "start hit glow")
+    near(offsets[2], 0.3)
+    near(offsets[3], 0.1)
+    p:sync(2)
+    same(log(), "start hit glow -glow tail")
+    near(offsets[4], 1)
+    near(p:time(), 1)
+    p:sync(0)
+    same(p:isDone(), true)
+    same(log(), "start hit glow -glow tail")
+end)
+
+test("sync rewinds silently and re-arms only later points", function()
+    local p, log = logged({
+        {at = 0, name = "start"}, {at = 0.1, duration = 0.8, name = "glow"},
+        {at = 0.2, name = "hit"}, {at = 0.4, name = "echo"},
+    })
+    p:sync(0.6)
+    p:sync(0.2)
+    same(log(), "start glow hit echo -glow glow")
+    p:sync(0.4)
+    p:cancel()
+    same(log(), "start glow hit echo -glow glow echo -glow")
+end)
+
+test("invalid sync positions leave playback intact", function()
+    local p, log = logged({{at = 1, name = "hit"}})
+    p:sync(0.5)
+    for _, t in ipairs({-1, math.huge, 0/0}) do
+        fails(function() p:sync(t) end, "position")
+    end
+    near(p:time(), 0.5)
+    p:sync(1)
+    same(log(), "hit")
 end)
 
 test("players share no playback state", function()

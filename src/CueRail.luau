@@ -3,21 +3,22 @@
 -- Times are seconds. A point has no duration. A window is [at, at + duration).
 local CueRail = {}
 
-export type Cue = { name: string, at: number, duration: number? }
+export type Cue = { read name: string, read at: number, read duration: number? }
 export type Cleanup = () -> ()
 export type Handler = (cue: Cue, offset: number) -> Cleanup?
 export type Player = {
-    advance: (self: Player, delta: number) -> (),
-    seek: (self: Player, position: number) -> (),
-    bind: (self: Player, signal: any) -> (),
-    cancel: (self: Player) -> (),
-    isDone: (self: Player) -> boolean,
-    time: (self: Player) -> number,
+    read advance: (self: Player, delta: number) -> (),
+    read sync: (self: Player, position: number) -> (),
+    read seek: (self: Player, position: number) -> (),
+    read bind: (self: Player, signal: any) -> (),
+    read cancel: (self: Player) -> (),
+    read isDone: (self: Player) -> boolean,
+    read time: (self: Player) -> number,
 }
 export type Plan = {
-    duration: number,
-    sample: (self: Plan, position: number) -> {Cue},
-    newPlayer: (self: Plan, handler: Handler) -> Player,
+    read duration: number,
+    read sample: (self: Plan, position: number) -> {Cue},
+    read newPlayer: (self: Plan, handler: Handler) -> Player,
 }
 
 type Edge = { time: number, index: number, closing: boolean }
@@ -48,7 +49,8 @@ local function earlier(a: Edge, b: Edge): boolean
     return a.index < b.index
 end
 
-local function makeSchedule(input: {Cue}): Schedule
+-- Count raw entries so a custom iterator cannot disguise a sparse input.
+local function countCues(input: any): number
     assert(type(input) == "table", "expected an array of cues")
     local count = 0
     for key in pairs(input) do
@@ -56,6 +58,11 @@ local function makeSchedule(input: {Cue}): Schedule
         count += 1
     end
     assert(count > 0, "expected at least one cue")
+    return count
+end
+
+local function makeSchedule(input: {read [number]: Cue}): Schedule
+    local count = countCues(input)
     local cues: {Cue} = {}
     local ends: {number} = {}
     local edges: {Edge} = {}
@@ -190,6 +197,14 @@ local function makePlayer(schedule: Schedule, handler: Handler): Player
         end
     end
 
+    -- Follow an absolute clock. Only a rewind should silently rebuild windows.
+    local function sync(_self: Player, target: number)
+        if not done then
+            seconds(target, "position")
+            move(target, target < position)
+        end
+    end
+
     local function seek(_self: Player, target: number)
         if not done then
             move(seconds(target, "position"), true)
@@ -208,7 +223,8 @@ local function makePlayer(schedule: Schedule, handler: Handler): Player
 
     local function bind(self: Player, signal: any)
         assert(not busy and not done and not connection, "player cannot be bound now")
-        assert(signal and type(signal.Connect) == "function", "expected a delta-time signal")
+        local connect = signal and signal.Connect
+        assert(type(connect) == "function", "expected a delta-time signal")
         connection = signal:Connect(function(dt: number)
             advance(self, dt)
         end)
@@ -216,14 +232,14 @@ local function makePlayer(schedule: Schedule, handler: Handler): Player
     end
 
     local player: Player = {
-        advance = advance, seek = seek, cancel = cancel, bind = bind,
+        advance = advance, sync = sync, seek = seek, cancel = cancel, bind = bind,
         isDone = function(_self: Player): boolean return done end,
         time = function(_self: Player): number return position end,
     }
     return table.freeze(player)
 end
 
-function CueRail.compile(input: {Cue}): Plan
+function CueRail.compile(input: {read [number]: Cue}): Plan
     local schedule = makeSchedule(input)
     local function sample(_self: Plan, position: number): {Cue}
         local now = boundary(seconds(position, "position"))

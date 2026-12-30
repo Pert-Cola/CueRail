@@ -1,4 +1,4 @@
-"""Build the drag-in module and the standalone demo using only Python 3.9+."""
+"""Build the Studio exports and update the playground example with Python 3.9+."""
 import argparse
 from pathlib import Path
 import xml.etree.ElementTree as ET
@@ -42,10 +42,30 @@ def build(demo):
     return ET.tostring(roblox, encoding="utf-8", xml_declaration=True) + b"\n"
 
 
+def sync_playground(check):
+    path = ROOT / "docs/index.html"
+    html = path.read_text(encoding="utf-8")
+    source = (ROOT / "examples/Pulse.client.luau").read_text(encoding="utf-8")
+    start = '<script id="source" type="text/plain">\n'
+    if html.count(start) != 1 or "</script" in source.lower():
+        raise SystemExit("Cannot safely embed the example in the playground")
+    head, tail = html.split(start)
+    _, end, rest = tail.partition("</script>")
+    if not end:
+        raise SystemExit("Missing closing script tag")
+    updated = head + start + source + end + rest
+    if check and html != updated:
+        raise SystemExit("Run python3 tools/build.py to refresh the playground")
+    if not check:
+        path.write_bytes(updated.encode("utf-8"))
+    print("Verified playground" if check else "Updated playground")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="Fail if generated files are stale")
     args = parser.parse_args()
+    sync_playground(args.check)
     OUT.mkdir(exist_ok=True)
     for name, demo in [("CueRail.rbxmx", False), ("CueRailDemo.rbxlx", True)]:
         path = OUT / name

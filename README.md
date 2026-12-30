@@ -1,16 +1,24 @@
 # CueRail
 
-A small Luau toolkit for timing effects in Roblox. Schedule a particle burst at a point in time, keep a light on for a window, or scrub a preview without replaying every sound.
+**Time Roblox VFX with one Luau ModuleScript.** Keep an effect in sync with an animation, catch a burst that lands inside a dropped frame and turn off a glow when playback stops.
+
+[![Tests](https://github.com/Pert-Cola/CueRail/actions/workflows/test.yml/badge.svg)](https://github.com/Pert-Cola/CueRail/actions/workflows/test.yml)
+
+**[Download the module](https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/dist/CueRail.rbxmx) · [Download the Studio demo](https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/dist/CueRailDemo.rbxlx) · [View source](src/CueRail.luau) · [MIT license](LICENSE)**
+
+## Try a dropped frame
 
 ![The 3.2 second demo with a charge window, two pulses and two glow windows](docs/timeline.svg)
 
-**[Module](dist/CueRail.rbxmx) · [Playable demo](dist/CueRailDemo.rbxlx) · [Luau source](src/CueRail.luau) · [MIT license](LICENSE)**
+[Download the browser playground](https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/docs/index.html) and open the HTML file locally. Choose **Test a dropped frame**. The clock jumps from 1.19 to 2.01 seconds. Both pulses fire, the first glow has already expired and the second is on. Change the sliders and choose **Export Luau** for a LocalScript you can run in Studio.
+
+The browser simulates this example. The [exported HUD](examples/Pulse.client.luau) runs the actual Luau module. No uploaded assets or extra packages are required.
 
 ## Try it in Studio
 
 1. Open the [demo file](dist/CueRailDemo.rbxlx) on GitHub, choose **Download raw file**, and open the saved place in Roblox Studio.
 2. Press **Play**. The orange counter should reach two at 2.0 seconds.
-3. Press **Restart**, then **+500 ms**. Each jump pauses the clock and advances half a second. Watch the counter change as you cross each diamond. **Replay** starts a fresh player.
+3. Press **Restart**, then **+500 ms**. Each jump pauses the clock and advances half a second. Watch the counter change as you cross each orange marker. **Replay** starts a fresh player.
 
 The demo is a separate place. You can also inspect its [LocalScript](examples/Preview.client.luau). The library itself starts no scripts, creates no instances, and makes no network requests.
 
@@ -54,9 +62,10 @@ Set the PointLight's **Enabled** property to false before running for a visible 
 
 - **Live playback** uses `player:bind(RunService.Heartbeat)`. It runs time zero immediately, then advances on each frame and disconnects on completion, cancellation or callback failure.
 - **Manual playback** uses `player:advance(0)` to start, then `player:advance(dt)` with elapsed seconds. To pause, stop supplying deltas. For half speed, supply `dt * 0.5`. Use one clock per player.
+- **Animation playback** uses `player:sync(track.TimePosition)`. It advances to an absolute time, skips past points on a rewind and resumes firing as the track moves forward.
 - **Preview** uses `plan:sample(t)` to inspect active windows without running callbacks. Use `player:seek(t)` to rebuild visible effects at a new position, silently skipping point cues through that time.
 
-For example, to follow an already playing, forward-only, non-looping animation, drive a fresh player from its position. Call the returned function if the owning effect is removed.
+To follow a playing, non-looping AnimationTrack, drive a fresh player from its position. Call the returned function if the owning effect is removed.
 
 ```luau
 local RunService = game:GetService("RunService")
@@ -68,16 +77,8 @@ local function follow(track, player)
         if stopped then stopped:Disconnect() end
         player:cancel()
     end
-    local function sync()
-        local t = track.TimePosition
-        if t < player:time() then
-            player:seek(t)
-        else
-            player:advance(t - player:time())
-        end
-    end
     local function update()
-        local ok, err = pcall(sync)
+        local ok, err = pcall(function() player:sync(track.TimePosition) end)
         if not ok or player:isDone() then stop() end
         if not ok then error(err, 0) end
     end
@@ -99,6 +100,7 @@ If you attach mid-animation and want to skip earlier points, call `player:seek(t
 | `plan:sample(t)` | Returns a new array of active, frozen cue records in start order. Start is inclusive and end is exclusive. |
 | `plan:newPlayer(handler)` | Returns an idle player at zero. Handler receives the cue and elapsed seconds since its scheduled start. |
 | `player:advance(dt)` | Processes the crossed edges in time order. Points fire once even across a dropped frame. A window that has already ended is skipped. |
+| `player:sync(t)` | Follows an absolute clock. At equal times points never repeat. A lower time behaves like a seek. |
 | `player:seek(t)` | Closes active windows in reverse start order, then opens windows covering the target. Rewinding re-arms later points. |
 | `player:cancel()` | Stops playback and runs remaining cleanups in reverse start order, once. Safe inside a handler. |
 | `player:time()`, `player:isDone()` | Read the elapsed time and terminal state. Finished and cancelled players ignore advances and seeks. |
@@ -107,8 +109,24 @@ At a shared timestamp, windows close before new events. Ties within each group f
 
 **Handlers run synchronously.** Return a cleanup function or `nil` for a window. Return `nil` for a point. Avoid yielding and recursive playback calls. When a handler fails, the player disconnects, attempts all registered cleanups and propagates the error. A handler that fails before returning its cleanup is responsible for anything it already created.
 
+For strict Luau, annotate a reusable mixed list as `local cues: {CueRail.Cue} = { ... }`. The plan, player and cue snapshots are read-only. You can still edit the original input and compile a new plan.
+
+## Feedback
+
+[Report a bug](https://github.com/Pert-Cola/CueRail/issues/new?template=timing.yml) or [share a use case](https://github.com/Pert-Cola/CueRail/issues/new?template=feedback.yml). A short description of the effect you tried and the first thing that got in your way is enough. Keep private game files out of public issues.
+
 ## Development
 
-Run `luau tests/run.luau` with the [Luau CLI](https://github.com/luau-lang/luau/releases). Rebuild both Studio files with `python3 tools/build.py` using Python 3.9 or later. Run `python3 tools/build.py --check` to verify them. The generated place includes only a spawn pad, the library and the preview script in their respective containers.
+Use the [Luau CLI](https://github.com/luau-lang/luau/releases), Python 3.9+ and Node.js 20+. Run from the repository root.
+
+```sh
+python3 tools/build.py --check
+luau-analyze src/CueRail.luau tests/types.luau
+luau tests/types.luau
+luau tests/run.luau
+node tests/playground.cjs
+```
+
+Rebuild both Studio files and refresh the embedded LocalScript with `python3 tools/build.py`. The playground is a self-contained HTML file. The export tests run six sets of timings against the real Luau library with simulated Studio services.
 
 See [contributing](CONTRIBUTING.md) for reproduction steps and review checks.

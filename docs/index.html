@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Try a Roblox Luau effect timeline in your browser. Tune two pulses, simulate a dropped frame and export a working LocalScript for Roblox Studio.">
+<title>CueRail • Roblox effect playground</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#0c1018;--panel:#141b28;--text:#f0f3f9;--muted:#a5b3ca;--line:#2b384e;--mint:#69e4c9;--gold:#ffac67;--violet:#afa8ff;--mono:ui-monospace,Consolas,monospace}
+body{margin:0;background:var(--ink);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main,header,footer{max-width:1120px;padding:0 32px;margin:auto}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:80px}header b{font-size:23px;letter-spacing:-.8px;display:flex;align-items:center;gap:12px}
+a{color:var(--mint);text-underline-offset:4px}
+header a,footer a{text-decoration:none}a:hover{text-decoration:underline}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,4vw,48px);line-height:1.15;letter-spacing:-.045em;margin-bottom:10px}
+h2{font-size:20px;letter-spacing:-.03em}p,footer{color:var(--muted)}
+.intro{margin:26px 0 28px}
+button,.button,select{background:#222e42;border:1px solid transparent;color:inherit;font:inherit;font-size:14px;font-weight:650;cursor:pointer;border-radius:10px;min-height:44px;padding:10px 16px}
+button:hover,.button:hover,select:hover{background:#31415b;text-decoration:none}
+button:active{transform:translateY(1px)}:focus-visible{outline:3px solid white;outline-offset:3px}
+.primary{color:#0a2522;background:var(--mint)}.primary:hover{background:#98f2df}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(305px,1fr);gap:20px}
+section,dialog{background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+#preview{--tone:var(--mint);height:260px;position:relative;background:radial-gradient(ellipse at 50% 80%,#213048 0%,#101722 76%);isolation:isolate}
+#preview:before{content:"";position:absolute;inset:0;background:radial-gradient(#93bcff22 1px,transparent 1.2px) center/21px 21px;mask-image:linear-gradient(black,transparent 95%)}
+#art{position:absolute;height:100%;width:100%;color:var(--tone)}
+#core{transform-origin:300px 119px}#halo{opacity:.55}
+#status{position:absolute;inset:18px 22px auto;font:13px var(--mono);letter-spacing:.025em}
+#mode{color:var(--tone);display:flex;align-items:center;gap:8px}#mode:before{content:"";width:8px;height:8px;background:currentColor;border-radius:100%}
+#count{color:var(--gold)}
+#editor,.deck{padding:24px}
+#editor{display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+select{max-width:52%;padding:8px;font-size:13px}
+label{display:block;font-size:15px;font-weight:520}
+output,time{font:14px var(--mono);font-variant-numeric:tabular-nums}
+output{color:var(--mint)}
+input[type=range]{cursor:pointer;width:100%;margin:5px 0 0;height:26px;accent-color:var(--mint)}
+#editor .row button{flex:1}
+#editor p,.deck p,dialog p{font-size:14px}
+.lanes{display:grid;grid-template-columns:74px 1fr;align-items:center;gap:12px 10px;font-size:14px;font-weight:550}
+#lanes{position:relative;display:grid;gap:12px}
+.track{background:#26334a;height:21px;border-radius:5px;position:relative}
+.track i{position:absolute;background:var(--violet);height:100%;border-radius:5px}
+#chargeBar{left:0;background:var(--mint)}
+.track .beat{background:var(--gold);height:14px;width:14px;border-radius:2px;top:50%;transform:translate(-50%,-50%) rotate(45deg)}
+#needle{position:absolute;top:-6px;bottom:-6px;border-left:2px solid white;box-shadow:0 0 5px #0e162a}
+#needle:before{content:"";position:absolute;top:0;left:-5px;border:4px solid transparent;border-top:6px solid white}
+.controls{margin-top:24px;flex-wrap:wrap;justify-content:flex-start;gap:8px}
+.controls button{min-width:76px;padding:8px 12px}
+time{margin-left:auto;color:var(--muted)}
+#note{margin-top:15px;min-height:42px}
+footer{padding-top:22px;padding-bottom:30px;font-size:14px;flex-wrap:wrap}
+footer div{display:flex;gap:18px;flex-wrap:wrap}
+dialog{max-width:min(660px,94vw);max-height:92dvh;overflow:auto;padding:22px;color:inherit}
+dialog::backdrop{background:#02060cbf}
+dialog ol{padding-left:22px;font-size:15px;color:#cdd8e8}
+dialog li{margin:8px 0}
+textarea{width:100%;resize:vertical;font:13px/1.55 var(--mono);padding:14px;background:#0b1019;color:#d4fcf3;border:1px solid var(--line);border-radius:10px;white-space:pre;margin-bottom:10px}
+dialog .row{flex-wrap:wrap}
+#linkText{width:100%;padding:10px}
+@media(max-width:850px){
+ main,header,footer{padding-left:16px;padding-right:16px}
+ .grid{grid-template-columns:1fr;gap:14px}
+ #preview{height:220px}
+ header{height:64px}.intro{margin:15px 0 20px}
+ .deck,#editor{padding:18px}
+ #editor{gap:12px}
+ #note{min-height:0}
+}
+@media(max-width:520px){
+ #preview{height:190px}#status{font-size:12px;inset:14px 14px auto}
+ .lanes{grid-template-columns:52px 1fr;font-size:13px}
+ .controls{display:grid;grid-template-columns:repeat(3,1fr)}
+ .controls button{padding:8px;min-width:0}
+ time{grid-column:span 3;margin:4px auto 0}
+ header b{font-size:21px}.intro p{font-size:15px}
+ footer{gap:16px}footer div{gap:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <b><svg width="30" height="27" viewBox="0 0 39 32" aria-hidden="true"><path fill="#69e4c9" d="M0 0h9v32H0zM15 7h9v18h-9zM30 0h9v32h-9z"/></svg>CueRail</b>
+  <a href="https://github.com/Pert-Cola/CueRail">View on GitHub ↗</a>
+</header>
+<main>
+<div class="intro">
+  <h1>Time a double pulse</h1>
+  <p>Tune the effect, test a dropped frame, then export a LocalScript for Roblox Studio.</p>
+</div>
+<noscript>Enable JavaScript for the preview or open the Studio demo linked below.</noscript>
+<div class="grid">
+<section aria-label="Pulse preview">
+  <div id="preview">
+    <svg id="art" viewBox="0 0 600 260" aria-hidden="true">
+      <defs>
+        <radialGradient id="light"><stop stop-color="currentColor" stop-opacity=".66"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+        <linearGradient id="top" x1="0" y1="0" x2="0.8" y2="1"><stop stop-color="#314661"/><stop offset="1" stop-color="#142134"/></linearGradient>
+        <pattern id="grid" width="72" height="24" patternUnits="userSpaceOnUse"><path d="M0 12L36 0L72 12L36 24Z" fill="none" stroke="#688abe" opacity=".18"/></pattern>
+        <linearGradient id="fade" x2="0" y2="1"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>
+        <mask id="floor"><rect y="119" width="600" height="142" fill="url(#fade)"/></mask>
+      </defs>
+      <rect width="600" height="260" fill="url(#grid)" mask="url(#floor)"/>
+      <ellipse cx="300" cy="208" rx="150" ry="33" fill="url(#light)" opacity=".35"/>
+      <g fill="#0d1523" stroke="#344960">
+        <path d="M188 185L300 153L412 185V202L300 236L188 202Z"/>
+        <path d="M188 185L300 218L412 185L300 152Z" fill="url(#top)"/>
+        <path d="M300 218V236"/>
+      </g>
+      <path d="M194 195L300 227L406 195" stroke="currentColor" stroke-width="2" fill="none"/>
+      <ellipse cx="300" cy="185" rx="62" ry="16" stroke="currentColor" fill="url(#light)" opacity=".65"/>
+      <ellipse id="ring" cx="300" cy="185" rx="94" ry="24" stroke="#ffac67" stroke-width="3" fill="none" opacity="0"/>
+      <g id="core">
+        <circle id="halo" cx="300" cy="119" r="118" fill="url(#light)"/>
+        <path d="M300 44L349 103L300 174L251 103Z" fill="currentColor" stroke="currentColor" stroke-width="2"/>
+        <path d="M300 44L251 103L300 88Z" fill="white" opacity=".64"/>
+        <path d="M300 88L349 103L300 174Z" fill="#19265a" opacity=".4"/>
+        <path d="M300 88L251 103L300 174Z" fill="#17283c" opacity=".16"/>
+        <path d="M251 103L300 88L349 103M300 44V88L300 174" fill="none" stroke="white" opacity=".55"/>
+        <path d="M218 128l3 7 6 2-6 2-3 7-2-7-7-2 7-2zM379 68l2 5 5 2-5 2-2 5-2-5-5-2 5-2zM361 151l3 3-3 3-3-3zM251 61l3 3-3 3-3-3z" fill="currentColor"/>
+      </g>
+    </svg>
+    <div id="status" class="row"><span id="mode">Charge</span><span id="count">Pulses 0 / 2</span></div>
+  </div>
+  <div class="deck">
+    <div class="lanes">
+      <div style="display:grid;gap:12px"><span>Charge</span><span>Pulse</span><span>Glow</span></div>
+      <div id="lanes" aria-hidden="true">
+        <div class="track"><i id="chargeBar"></i></div>
+        <div class="track"><i class="beat" id="beat1"></i><i class="beat" id="beat2"></i></div>
+        <div class="track"><i id="glow1"></i><i id="glow2"></i></div>
+        <div id="needle"></div>
+      </div>
+    </div>
+    <div class="row controls">
+      <button class="primary" id="play">Play</button>
+      <button id="restart">Reset</button>
+      <button id="step">+500 ms</button>
+      <time id="clock">0.00 / 3.20 s</time>
+    </div>
+    <p id="note" role="status"></p>
+  </div>
+</section>
+<section id="editor" aria-label="Effect settings">
+  <div class="row">
+    <h2>Timing</h2>
+    <select id="preset" aria-label="Timing preset">
+      <option value="standard">Studio demo</option>
+      <option value="quick">Quick flash</option>
+      <option value="long">Slow buildup</option>
+      <option value="custom" disabled>Custom</option>
+    </select>
+  </div>
+  <label><span class="row">Charge <output id="chargeOut" for="charge"></output></span>
+    <input id="charge" type="range" min="200" max="3000" step="50" value="1200"></label>
+  <label><span class="row">Time between pulses <output id="gapOut" for="gap"></output></span>
+    <input id="gap" type="range" min="300" max="2000" step="50" value="800"></label>
+  <label><span class="row">Final glow <output id="tailOut" for="tail"></output></span>
+    <input id="tail" type="range" min="200" max="2500" step="50" value="1200"></label>
+  <button id="hitch">Test a dropped frame</button>
+  <p>Jump across both pulses in one frame. Both should fire, and only the final glow should start.</p>
+  <div class="row">
+    <button id="share">Copy link</button>
+    <button class="primary" id="export">Export Luau</button>
+  </div>
+  <input id="linkText" readonly hidden aria-label="Share link">
+</section>
+</div>
+</main>
+<footer>
+  <span>Browser simulation · No Studio connection required</span>
+  <div><a href="https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/dist/CueRailDemo.rbxlx">Studio demo ↓</a>
+  <a href="https://github.com/Pert-Cola/CueRail/issues/new?template=feedback.yml">Share a use case ↗</a></div>
+</footer>
+<dialog id="modal" aria-labelledby="modalHeading">
+  <div class="row"><h2 id="modalHeading">Run it in Studio</h2><button id="close">Close</button></div>
+  <ol>
+    <li>Insert <a href="https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/dist/CueRail.rbxmx">CueRail.rbxmx</a> into <b>ReplicatedStorage</b>.</li>
+    <li>Paste this into a <b>LocalScript</b> under <b>StarterPlayer → StarterPlayerScripts</b>.</li>
+    <li>Press <b>Play</b>. A diamond changes color and counts both pulses, then disappears. The Studio example uses a simple HUD with the same timing.</li>
+  </ol>
+  <textarea readonly spellcheck="false" id="scriptText" rows="11" aria-label="Generated LocalScript"></textarea>
+  <div class="row"><button id="save">Save .luau</button><button class="primary" id="copy">Copy LocalScript</button></div>
+  <p id="feedback" role="status"></p>
+</dialog>
+<script id="source" type="text/plain">
+-- LocalScript in StarterPlayerScripts. Put CueRail in ReplicatedStorage.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+local CueRail = require(ReplicatedStorage:WaitForChild("CueRail"))
+
+local plan = CueRail.compile({
+    {name = "Charge", at = 0, duration = 1.2},
+    {name = "Pulse", at = 1.2},
+    {name = "Glow", at = 1.2, duration = 0.6},
+    {name = "Pulse", at = 2},
+    {name = "Glow", at = 2, duration = 1.2},
+    {name = "Dismiss", at = 3.2},
+})
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "CueRailPulse"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+local gem = Instance.new("Frame")
+gem.Size = UDim2.fromOffset(60, 60)
+gem.AnchorPoint = Vector2.new(0.5, 0.5)
+gem.Position = UDim2.fromScale(0.5, 0.45)
+gem.Rotation = 45
+gem.BorderSizePixel = 0
+gem.BackgroundColor3 = Color3.fromRGB(39, 49, 70)
+gem.Parent = gui
+
+local shading = Instance.new("UIGradient")
+shading.Rotation = 45
+shading.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.new(0.4, 0.55, 0.8))
+shading.Parent = gem
+
+local label = Instance.new("TextLabel")
+label.AnchorPoint = Vector2.new(0.5, 0.5)
+label.Position = UDim2.new(0.5, 0, 0.45, 80)
+label.Size = UDim2.fromOffset(155, 32)
+label.BackgroundColor3 = Color3.fromRGB(19, 25, 39)
+label.BorderSizePixel = 0
+label.TextColor3 = Color3.fromRGB(255, 172, 103)
+label.Font = Enum.Font.GothamBold
+label.TextSize = 17
+label.Text = "Pulses  0 / 2"
+label.Parent = gui
+
+local hits = 0
+local playback = plan:newPlayer(function(cue)
+    if cue.name == "Dismiss" then
+        game:GetService("Debris"):AddItem(gui, 0.6)
+        return nil
+    elseif cue.name == "Pulse" then
+        hits += 1
+        label.Text = "Pulses  " .. hits .. " / 2"
+        return nil
+    end
+    local previous = gem.BackgroundColor3
+    gem.BackgroundColor3 = if cue.name == "Charge"
+        then Color3.fromRGB(105, 228, 201)
+        else Color3.fromRGB(167, 162, 255)
+    return function()
+        gem.BackgroundColor3 = previous
+    end
+end)
+
+-- Keep the result visible for a moment, then release the whole HUD.
+gui.Destroying:Connect(function() playback:cancel() end)
+playback:bind(RunService.Heartbeat)
+</script>
+<script id="timing">
+"use strict";
+const presets = {standard: [1200,800,1200], quick: [350,400,450], long: [2600,1250,1700]};
+
+function timeline([charge, gap, tail]) {
+    const second = charge + gap;
+    return [
+        ["Charge", 0, charge],
+        ["Pulse", charge],
+        ["Glow", charge, gap - 200],
+        ["Pulse", second],
+        ["Glow", second, tail],
+        ["Dismiss", second + tail],
+    ];
+}
+
+// This models only this preset's non-overlapping windows, in milliseconds.
+function frame(cues, previous, now) {
+    const points = cues.filter(([name, at]) => name === "Pulse" && previous < at && at <= now);
+    const active = cues.find(([,at,width]) => width && at <= now && now < at + width);
+    return {hits: points.length, active};
+}
+
+function exportLuau(source, cues) {
+    const rows = cues.map(([name, at, width]) => {
+        const duration = width ? ", duration = " + width / 1000 : "";
+        return '    {name = "' + name + '", at = ' + at / 1000 + duration + '},';
+    });
+    return source.replace(/CueRail\.compile\(\{[\s\S]*?\}\)/,
+        "CueRail.compile({\n" + rows.join("\n") + "\n})");
+}
+</script>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const fields = ["charge","gap","tail"].map(byId);
+const values = () => fields.map(field => Number(field.value));
+const seconds = ms => (ms / 1000).toFixed(2);
+let cues, end, position, hits, playing = false, previousFrame, timer;
+const percent = t => (100 * t / end) + "%";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+
+function paint(now) {
+    const result = frame(cues, position, now);
+    position = now;
+    hits += result.hits;
+    const active = result.active;
+    const name = active ? active[0] : now === end ? "Finished" : "Between pulses";
+    const color = name === "Charge" ? "var(--mint)" : name === "Glow" ? "var(--violet)" : "#a5b3ca";
+    byId("mode").textContent = name;
+    byId("preview").style.setProperty("--tone", color);
+    byId("count").textContent = "Pulses " + hits + " / 2";
+    byId("needle").style.left = percent(now);
+    byId("clock").textContent = seconds(now) + " / " + seconds(end) + " s";
+    const progress = active ? (now - active[1]) / active[2] : 0;
+    const power = name === "Charge" ? progress : name === "Glow" ? 1 - progress : 0;
+    byId("halo").style.opacity = active ? 0.4 + power * 0.6 : 0;
+    byId("core").style.transform = "scale(" + (reduced.matches ? 1 : 0.82 + power * 0.23) + ")";
+    const ringTime = hits ? now - cues[hits === 1 ? 1 : 3][1] : Infinity;
+    const radius = Math.min(1, ringTime / 380);
+    const ring = byId("ring");
+    ring.style.opacity = now === end ? 0 : 1 - radius;
+    ring.setAttribute("rx", reduced.matches ? 95 : 45 + 165 * radius);
+    ring.setAttribute("ry", reduced.matches ? 24 : 12 + 40 * radius);
+    if (now === end) playing = false;
+    byId("play").textContent = playing ? "Pause" : now === end ? "Replay" : "Play";
+}
+
+function pause() {
+    cancelAnimationFrame(timer);
+    playing = false;
+    paint(position);
+}
+
+function tick(timestamp) {
+    const delta = Math.max(0, timestamp - previousFrame);
+    previousFrame = timestamp;
+    paint(Math.min(end, position + delta));
+    if (playing) timer = requestAnimationFrame(tick);
+}
+
+function reset() {
+    cancelAnimationFrame(timer);
+    playing = false;
+    position = hits = 0;
+    paint(0);
+    byId("note").textContent = "Pulses at " + seconds(cues[1][1]) + " s and " +
+        seconds(cues[3][1]) + " s. The first glow ends 0.20 s before the second pulse.";
+}
+
+function update() {
+    const settings = values();
+    byId("linkText").hidden = true;
+    byId("share").textContent = "Copy link";
+    byId("preset").value = Object.keys(presets).find(k => String(presets[k]) === String(settings)) || "custom";
+    cues = timeline(settings);
+    end = cues[5][1];
+    fields.forEach(field => {
+        byId(field.id + "Out").textContent = seconds(field.value) + " s";
+        field.setAttribute("aria-valuetext", seconds(field.value) + " seconds");
+    });
+    byId("chargeBar").style.width = percent(cues[0][2]);
+    for (const i of [1,2]) {
+        const [,at,width] = cues[2 * i];
+        byId("beat" + i).style.left = byId("glow" + i).style.left = percent(at);
+        byId("glow" + i).style.width = percent(width);
+    }
+    reset();
+}
+
+function setPreset(settings) {
+    fields.forEach((field, i) => { field.value = settings[i]; });
+    update();
+}
+
+byId("play").onclick = () => {
+    if (playing) return pause();
+    if (position === end) reset();
+    playing = true;
+    previousFrame = performance.now();
+    paint(position);
+    timer = requestAnimationFrame(tick);
+};
+byId("restart").onclick = reset;
+byId("step").onclick = () => {
+    if (position === end) reset();
+    pause();
+    paint(Math.min(end, position + 500));
+};
+byId("hitch").onclick = () => {
+    reset();
+    const before = cues[1][1] - 10;
+    const after = cues[3][1] + 10;
+    paint(before);
+    paint(after);
+    byId("note").textContent = seconds(before) + " → " + seconds(after) + " s in one frame. " +
+        hits + " pulses fired. The first glow expired during the jump. The final glow is active.";
+};
+byId("preset").onchange = e => setPreset(presets[e.target.value]);
+for (const field of fields) field.oninput = update;
+
+byId("export").onclick = () => {
+    pause();
+    byId("scriptText").value = exportLuau(byId("source").textContent.trimStart(), cues);
+    byId("feedback").textContent = "";
+    byId("modal").showModal();
+};
+byId("close").onclick = () => byId("modal").close();
+byId("copy").onclick = async () => {
+    const code = byId("scriptText");
+    try {
+        await navigator.clipboard.writeText(code.value);
+        byId("feedback").textContent = "Copied. Paste into your LocalScript.";
+    } catch {
+        code.focus();
+        code.select();
+        byId("feedback").textContent = "Script selected. Use your device’s Copy command.";
+    }
+};
+byId("save").onclick = () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([byId("scriptText").value], {type:"text/plain"}));
+    link.download = "Pulse.client.luau";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+};
+
+function loadSettings() {
+    const args = location.hash.slice(1).split(",").map(Number);
+    const valid = args.length === 3 && fields.every((f, i) => Number.isInteger(args[i])
+        && args[i] >= Number(f.min) && args[i] <= Number(f.max) && args[i] % Number(f.step) === 0);
+    setPreset(valid ? args : presets.standard);
+}
+byId("share").onclick = async () => {
+    const url = location.href.split("#")[0] + "#" + values().join(",");
+    try {
+        await navigator.clipboard.writeText(url);
+        byId("share").textContent = "Copied!";
+    } catch {
+        const field = byId("linkText");
+        field.hidden = false;
+        field.value = url;
+        field.select();
+    }
+};
+if (!/^https?:$/.test(location.protocol)) byId("share").hidden = true;
+window.addEventListener("hashchange", loadSettings);
+loadSettings();
+</script>
+</body>
+</html>
