@@ -1,0 +1,11 @@
+name = "pert_cola/cuerail"
+version = "0.1.0"
+license = "MIT"
+description = "Timeline playback for Roblox Luau effects and animation clocks"
+repository = "https://github.com/Pert-Cola/CueRail"
+includes = ["pesde.toml", "LICENSE", "README.md", "src/CueRail.luau"]
+
+[target]
+environment = "roblox"
+lib = "src/CueRail.luau"
+build_files = ["src"]

@@ -4,15 +4,15 @@
 
 [![Tests](https://github.com/Pert-Cola/CueRail/actions/workflows/test.yml/badge.svg)](https://github.com/Pert-Cola/CueRail/actions/workflows/test.yml)
 
-**[Download the module](https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/dist/CueRail.rbxmx) · [Download the Studio demo](https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/dist/CueRailDemo.rbxlx) · [View source](src/CueRail.luau) · [MIT license](LICENSE)**
+**[Try it in your browser](https://pert-cola.github.io/CueRail/) · [Download the module](https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/dist/CueRail.rbxmx) · [Download the Studio demo](https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/dist/CueRailDemo.rbxlx) · [View source](src/CueRail.luau) · [MIT license](LICENSE)**
 
 ## Try a dropped frame
 
 ![The 3.2 second demo with a charge window, two pulses and two glow windows](docs/timeline.svg)
 
-[Download the browser playground](https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/docs/index.html) and open the HTML file locally. Choose **Test a dropped frame**. The clock jumps from 1.19 to 2.01 seconds. Both pulses fire, the first glow has already expired and the second is on. Change the sliders and choose **Export Luau** for a LocalScript you can run in Studio.
+Open the [playground](https://pert-cola.github.io/CueRail/) and choose **Test a dropped frame**. The clock jumps from 1.19 to 2.01 seconds. Both pulses fire, the first glow has already expired and the second is on. Change the sliders and choose **Export Luau** for a LocalScript you can run in Studio.
 
-The browser simulates this example. The [exported HUD](examples/Pulse.client.luau) runs the actual Luau module. No uploaded assets or extra packages are required.
+The browser simulates this example. The [exported HUD](examples/Pulse.client.luau) runs the actual Luau module. Share a preset with **Copy link** or [save the playground for offline use](https://github.com/Pert-Cola/CueRail/raw/refs/heads/main/docs/index.html). No uploaded assets or extra packages are required.
 
 ## Try it in Studio
 
@@ -25,6 +25,16 @@ The demo is a separate place. You can also inspect its [LocalScript](examples/Pr
 ## Install
 
 Download [CueRail.rbxmx](dist/CueRail.rbxmx) and insert it into **ReplicatedStorage** in Studio. Alternatively, copy [the source](src/CueRail.luau) into a ModuleScript named `CueRail`. For Rojo projects, map `src/CueRail.luau` to that name. There are no runtime dependencies.
+
+### Install with pesde
+
+For a project already [configured for Roblox in pesde](https://docs.pesde.dev/guides/roblox/), add this line under `[dependencies]` in `pesde.toml` and run `pesde install`. This [Git dependency](https://docs.pesde.dev/guides/dependencies/#git-dependencies) pins the first release.
+
+```toml
+CueRail = { repo = "Pert-Cola/CueRail", rev = "v0.1.0" }
+```
+
+If your sync tool maps `roblox_packages` to `ReplicatedStorage.Packages`, use `require(game:GetService("ReplicatedStorage").Packages.CueRail)` in place of the first line in the example below. The playground export assumes the standalone installation.
 
 ## Make a light blink
 
