@@ -101,6 +101,12 @@ end
 
 If you attach mid-animation and want to skip earlier points, call `player:seek(track.TimePosition)` before `follow`. For a loop, create a fresh player on each wrap. Use server-side timing for authoritative game rules.
 
+### Choosing a signal for `player:bind`
+
+Use a signal whose **first argument is seconds since the previous frame**. [RunService.Heartbeat](https://create.roblox.com/docs/reference/engine/classes/RunService#Heartbeat) works directly. Passing `RunService.Stepped` can finish the whole effect in one frame because its first argument is elapsed simulation time. For a clock that reports absolute seconds, use `player:sync(t)` instead.
+
+On current main, a missing, nonnumeric, negative or nonfinite delta from a bound signal stops playback, disconnects the signal and runs outstanding cleanups before reporting the error. A bad manual `advance(dt)` still leaves the player usable. The pinned v0.1.0 release requires calling `cancel()` yourself after a bad signal tick.
+
 ## Playback rules
 
 | Operation | Behavior |

@@ -251,6 +251,39 @@ test("a frame signal starts at zero and detaches on finish", function()
     fails(function() p:bind(clock) end)
 end)
 
+test("bad bound clock ticks disconnect and unwind active windows", function()
+    for _, dt in ipairs({-1, math.huge, 0/0, "bad", false}) do
+        local clock = pulse()
+        local p, log = logged({
+            {at = 0, duration = 1, name = "a"},
+            {at = 0.1, duration = 1, name = "b"},
+            {at = 0.5, name = "late"},
+        })
+        p:bind(clock)
+        clock:step(0.2)
+        fails(function() clock:step(dt) end, "delta")
+        same(clock.disconnects, 1)
+        same(p:isDone(), true)
+        near(p:time(), 0.2)
+        clock:step(1)
+        p:cancel()
+        same(log(), "a b -b -a")
+        same(clock.disconnects, 1)
+    end
+end)
+
+test("a missing tick reports both the clock error and a cleanup failure", function()
+    local clock = pulse()
+    local p = CueRail.compile({{at = 0, duration = 1, name = "light"}}):newPlayer(function()
+        return function() error("light failed") end
+    end)
+    p:bind(clock)
+    local ok, err = pcall(function() clock:step(nil) end)
+    assert(not ok and string.find(err, "delta") and string.find(err, "light failed"))
+    same(clock.disconnects, 1)
+    same(p:isDone(), true)
+end)
+
 test("zero length plans disconnect immediately", function()
     local clock = pulse()
     local p = logged({{at = 0, name = "flash"}})

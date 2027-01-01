@@ -21,6 +21,7 @@ export type Plan = {
     read newPlayer: (self: Plan, handler: Handler) -> Player,
 }
 
+type MoveMode = "forward" | "seek" | "tick"
 type Edge = { time: number, index: number, closing: boolean }
 type Active = { index: number, cleanup: Cleanup }
 type Schedule = { cues: {Cue}, ends: {number}, edges: {Edge}, duration: number }
@@ -136,7 +137,11 @@ local function makePlayer(schedule: Schedule, handler: Handler): Player
         end
     end
 
-    local function visit(target: number, seeking: boolean)
+    local function visit(value: number, mode: MoveMode)
+        -- Validate signal ticks inside move's protected call so a broken clock
+        -- cannot keep firing errors with effects still active.
+        local target = if mode == "tick" then position + seconds(value, "delta") else value
+        local seeking = mode == "seek"
         if seeking then
             drain()
             cursor = 1
@@ -175,10 +180,10 @@ local function makePlayer(schedule: Schedule, handler: Handler): Player
         end
     end
 
-    local function move(target: number, seeking: boolean)
+    local function move(value: number, mode: MoveMode)
         assert(not busy, "cannot move a player inside a callback")
         busy = true
-        local ok, err = pcall(visit, target, seeking)
+        local ok, err = pcall(visit, value, mode)
         busy = false
         if not ok then
             local cleaned, cleanupError = pcall(finish)
@@ -193,7 +198,7 @@ local function makePlayer(schedule: Schedule, handler: Handler): Player
 
     local function advance(_self: Player, delta: number)
         if not done then
-            move(position + seconds(delta, "delta"), false)
+            move(position + seconds(delta, "delta"), "forward")
         end
     end
 
@@ -201,13 +206,13 @@ local function makePlayer(schedule: Schedule, handler: Handler): Player
     local function sync(_self: Player, target: number)
         if not done then
             seconds(target, "position")
-            move(target, target < position)
+            move(target, if target < position then "seek" else "forward")
         end
     end
 
     local function seek(_self: Player, target: number)
         if not done then
-            move(seconds(target, "position"), true)
+            move(seconds(target, "position"), "seek")
         end
     end
 
@@ -226,7 +231,9 @@ local function makePlayer(schedule: Schedule, handler: Handler): Player
         local connect = signal and signal.Connect
         assert(type(connect) == "function", "expected a delta-time signal")
         connection = signal:Connect(function(dt: number)
-            advance(self, dt)
+            if not done then
+                move(dt, "tick")
+            end
         end)
         advance(self, 0)
     end
